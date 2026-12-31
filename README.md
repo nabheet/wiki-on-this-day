@@ -6,7 +6,8 @@ Agentic LangChain system that turns Wikipedia history into a news video.
 
 - Python 3.10 or newer.
 - [uv](https://docs.astral.sh/uv/).
-- An OpenAI API key with access to chat completions and Sora video generation.
+- An OpenAI API key for the APIs the code calls: OpenAI chat completions and
+  the OpenAI video API (Sora, model `sora-2`).
 
 ## Install and configure
 
