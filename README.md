@@ -1,85 +1,67 @@
 # On This Day Agentic Documentary Video Generator
 
-Generate **"on this day" Wikipedia history videos**: this app fetches historical
-events from the Wikipedia API, asks an LLM to rewrite the top events as a
-documentary script, then renders each one as a presenter video with OpenAI
-Sora and stitches them into a single downloadable daily history video.
+Agentic LangChain system that turns Wikipedia history into a news video.
 
-```bash
+## Prerequisites
+
+- Python 3.10 or newer.
+- [uv](https://docs.astral.sh/uv/).
+- An OpenAI API key for the APIs the code calls: OpenAI chat completions and
+  the OpenAI video API (Sora, model `sora-2`).
+
+## Install and configure
+
+```sh
 uv sync
+export OPENAI_API_KEY=sk-your-key
 ```
 
-## On this day Wikipedia events
-
-Fetches "on this day" historical events from the **Wikipedia API** (requests
-only) and ensures every event is date-associated.
-
-## Daily history video generation
-
-Uses **LangChain (modern, non-classic)** to build an agentic system that:
-
-1. Downloads "On this day" historical events from Wikipedia
-2. Ensures every event is date-associated
-3. Uses an OpenAI LLM (via LangChain) to rewrite events as a documentary script
-4. Uses OpenAI Sora to generate a **documentary presenter video with audio**
-5. Produces a downloadable video
-
-## Architecture
-
-- agents/ – High-level agent orchestration
-- chains/ – LLM chains for summarization and script generation
-- tools/ – External tools (Wikipedia fetcher, video generator)
-- prompts/ – Prompt templates
-- utils/ – Shared helpers
-- tests/ – Unit tests for every class
-
-## AI Generation Prompt
-
-ChatGPT 5.2 was used to generate the initial version of this code using the prompt
-in `generation_prompt.txt`. There was significant amount of time spent debugging and
-refactoring the generated code. However, it works now. One of the refactors involved
-splitting the generated text into smaller chunks so Sora could generate the video via
-API within its limits. After downloading the individual files, I asked ChatGPT to
-generate code for stitching the video files into one file.
-
-## Install
-
-```bash
-uv sync
-```
+`src/utils/settings.py` reads `OPENAI_API_KEY` from the environment or from a
+`.env` file in the repository root. The key is required at import time.
 
 ## Run
 
-```bash
+```sh
+mkdir -p output
 uv run python src/main.py
 ```
 
-## Environment Variables
+The run fetches today's events from the Wikipedia API, asks an OpenAI model for a
+documentary script, and prompts `Continue? (y/N)` before each Sora clip. On
+success it logs `Video generated: ...` and writes
+`output/final_news_video.mp4`. The script needs at least three paragraphs
+(blank-line separated); if the model returns fewer, no video is written.
 
-- `OPENAI_API_KEY`
+## Capabilities
 
-## Notes
+- Fetches and date-tags "on this day" events from the Wikipedia REST API using
+  `requests`.
+- Uses LangChain (`ChatOpenAI`) with the prompt in
+  `src/prompts/documentary_anchor_script.txt` to select three events and write a
+  narration script.
+- Generates up to three 12-second videos with OpenAI Sora (`sora-2`), downloads
+  them to `output/clip_0.mp4` through `output/clip_2.mp4`, deletes each remote
+  video after download, and stitches them into the final video with `moviepy`.
+- Side effects: calls Wikipedia and OpenAI, writes files under `output/`, and
+  deletes the Sora videos it created.
 
-- Wikipedia access uses **requests only**
-- No `langchain_classic`
-- Follows SOLID / DRY / KISS / YAGNI principles
+Layout, pipeline details, and prompt roles are in
+[docs/architecture.md](docs/architecture.md).
 
-## Tests
+## Development
 
-```bash
+```sh
+uv sync --group dev
 uv run --group dev pytest
-```
-
-Every class has unit tests — the Wikipedia fetcher, the LLM script chain, the Sora
-video generator, the clip stitcher, settings, and the agent's orchestration. All
-external calls (Wikipedia, OpenAI, moviepy) are mocked, so the suite needs no
-network access, no API key, and no ffmpeg. Coverage is reported on every run.
-
-Lint and format checks:
-
-```bash
 uv run ruff check .
 uv run ruff format --check .
+npx -y markdownlint-cli2
 ```
 
-CI runs lint and the test suite on every pull request.
+The tests mock Wikipedia, OpenAI, and `moviepy`, so the suite needs no network
+access, API key, or `ffmpeg`. Continuous integration (CI) runs lint, Markdown
+lint, and the test suite on every pull request.
+
+## License
+
+Released under the MIT license; see [LICENSE](LICENSE).
